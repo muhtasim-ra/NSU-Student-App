@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Grade Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background-color: #f9f9f9;
+    }
+    form, #result {
+      background: #fff;
+      padding: 20px;
+      max-width: 600px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    h2, h4 {
+      color: #333;
+    }
+    label {
+      margin: 10px 0;
+      display: block;
+    }
+    input[type="number"], input[type="text"] {
+      padding: 6px;
+      width: 100%;
+      margin-top: 4px;
+    }
+    button {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #007BFF;
+      border: none;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    #goBack {
+      display: none;
+      background-color: #6c757d;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Student Grade Entry</h2>
+<form id="gradeForm">
+  <label>Name: <input type="text" name="name" required></label>
+  <label>Student ID: <input type="text" name="student_id" required></label>
+  <label>Course: <input type="text" name="course" required></label>
+  <label>Attendance (out of 10): <input type="number" name="attendance" min="0" max="10" required></label>
+
+  <h4>Quizzes (each out of 20)</h4>
+  <div id="quizzes">
+    <input type="number" name="quizzes[]" min="0" max="20" required>
+  </div>
+  <button type="button" onclick="addQuiz()">Add Quiz</button>
+
+  <h4>Assignments (each out of 10)</h4>
+  <div id="assignments">
+    <input type="number" name="assignments[]" min="0" max="10" required>
+  </div>
+  <button type="button" onclick="addAssignment()">Add Assignment</button>
+
+  <label>Midterm (out of 25): <input type="number" name="midterm" min="0" max="25" required></label>
+  <label>Final Exam (out of 35): <input type="number" name="final_exam" min="0" max="35" required></label>
+
+  <button type="submit">Submit</button>
+</form>
+<button onclick="history.back()" style="margin-bottom: 15px; background-color: #6c757d;">← Go Back</button>
+<div id="result"></div>
+<button id="goBack" onclick="goBack()">Go Back</button>
+
+<script>
+  function addQuiz() {
+    document.getElementById('quizzes').innerHTML += '<input type="number" name="quizzes[]" min="0" max="20" required>';
+  }
+
+  function addAssignment() {
+    document.getElementById('assignments').innerHTML += '<input type="number" name="assignments[]" min="0" max="10" required>';
+  }
+
+  function goBack() {
+    document.getElementById('result').innerHTML = '';
+    document.getElementById('goBack').style.display = 'none';
+    document.getElementById('gradeForm').reset();
+    document.getElementById('gradeForm').style.display = 'block';
+  }
+
+  document.getElementById('gradeForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const form = e.target;
+    const formData = new FormData(form);
+
+    fetch('process.php', {
+      method: 'POST',
+      body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+      form.style.display = 'none';
+      document.getElementById('result').innerHTML = `
+        <h3>Grade Recorded</h3>
+        <p><strong>Student:</strong> ${data.name}</p>
+        <p><strong>Total Score:</strong> ${data.total_score.toFixed(2)}</p>
+        <p><strong>Grade:</strong> ${data.letter_grade} (${data.grade_point})</p>
+      `;
+      document.getElementById('goBack').style.display = 'inline-block';
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('There was an error submitting the form.');
+    });
+  });
+</script>
+
+
+</body>
+</html>
