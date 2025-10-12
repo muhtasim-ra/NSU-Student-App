@@ -1,2 +1,0 @@
-# NSU Student App
-
