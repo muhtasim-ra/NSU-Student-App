@@ -4,7 +4,7 @@ require_once "includes/quiz_data.php";
 require_once "includes/ai/quiz_writer.php";
 $user_id = require_login();
 
-$courses = get_enrolled_courses($conn, $user_id);
+$courses = get_enrollments($conn, $user_id);
 $ai_ready = ai_settings($config) !== null;
 $notes = fetch_all(
     $conn,
@@ -20,7 +20,7 @@ $notes = fetch_all(
 );
 $quizzes = fetch_all(
     $conn,
-    "SELECT quizzes.id, quizzes.title, quizzes.material, quizzes.difficulty, quizzes.created_at, courses.course_code,
+    "SELECT quizzes.id, quizzes.title, quizzes.material, quizzes.difficulty, quizzes.created_at, courses.id AS course_id, courses.course_code,
             (SELECT COUNT(*) FROM quiz_questions WHERE quiz_questions.quiz_id = quizzes.id) AS question_count,
             COUNT(quiz_scores.attempt_id) AS attempt_count,
             MAX(quiz_scores.score) AS best_score
@@ -29,7 +29,7 @@ $quizzes = fetch_all(
      JOIN courses ON courses.id = enrollments.course_id
      LEFT JOIN quiz_scores ON quiz_scores.quiz_id = quizzes.id
      WHERE enrollments.user_id = ?
-     GROUP BY quizzes.id, quizzes.title, quizzes.material, quizzes.difficulty, quizzes.created_at, courses.course_code
+     GROUP BY quizzes.id, quizzes.title, quizzes.material, quizzes.difficulty, quizzes.created_at, courses.id, courses.course_code
      ORDER BY quizzes.created_at DESC, quizzes.id DESC",
     "i",
     [$user_id]
@@ -59,7 +59,7 @@ include "includes/header.php";
                 <label for="course" class="form-label">Course</label>
                 <select id="course" name="enrollment_id" class="form-select" required>
                     <?php foreach ($courses as $course): ?>
-                    <option value="<?= (int) $course["id"] ?>"><?= e($course["course_code"] . " - " . $course["course_name"]) ?></option>
+                    <option value="<?= (int) $course["id"] ?>"><?= e($course["course_code"] . ", " . $course["term"] . " " . $course["year"]) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -140,7 +140,7 @@ include "includes/header.php";
         <div class="card h-100">
             <div class="card-body">
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="badge tag"><?= e($quiz["course_code"]) ?></span>
+                    <span class="badge tag <?= course_color($quiz["course_id"]) ?>"><?= e($quiz["course_code"]) ?></span>
                     <span class="small text-secondary"><?= ucfirst($quiz["difficulty"]) ?></span>
                 </div>
                 <h3 class="card-title h5"><?= e($quiz["title"]) ?></h3>
@@ -156,7 +156,7 @@ include "includes/header.php";
             </div>
             <div class="card-footer bg-transparent border-0 pt-0 pb-3 d-flex gap-2">
                 <a href="quiz.php?id=<?= (int) $quiz["id"] ?>" class="btn btn-sm btn-primary"><?= $quiz["attempt_count"] ? "Try again" : "Start" ?></a>
-                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteQuizModal" data-fill-id="<?= (int) $quiz["id"] ?>">Delete</button>
+                <button type="button" class="btn btn-sm btn-quiet-danger" data-bs-toggle="modal" data-bs-target="#deleteQuizModal" data-fill-id="<?= (int) $quiz["id"] ?>">Delete</button>
             </div>
         </div>
     </div>

@@ -3,6 +3,7 @@
 $nav_links = [
     "dashboard.php" => ["Courses", "bi-grid"],
     "notes.php" => ["Notes", "bi-pencil"],
+    "quizzes.php" => ["Quizzes", "bi-patch-question"],
     "grades.php" => ["Grades", "bi-bar-chart"],
     "cgpa_calculator.php" => ["CGPA calculator", "bi-calculator"],
     "book_exchange.php" => ["Books", "bi-book"],

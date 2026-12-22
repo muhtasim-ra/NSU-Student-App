@@ -1,20 +1,6 @@
 <?php
 // Database helpers for the quiz pages.
 
-function get_enrolled_courses($conn, $user_id)
-{
-    return fetch_all(
-        $conn,
-        "SELECT enrollments.id, courses.course_code, courses.course_name
-         FROM enrollments
-         JOIN courses ON courses.id = enrollments.course_id
-         WHERE enrollments.user_id = ?
-         ORDER BY courses.course_code, enrollments.id",
-        "i",
-        [$user_id]
-    );
-}
-
 function get_quiz($conn, $user_id, $quiz_id)
 {
     return fetch_one(
@@ -52,8 +38,7 @@ function get_quiz_questions($conn, $quiz_id)
 // Saves the quiz with all its questions and options, or nothing if any part fails.
 function save_quiz($conn, $enrollment_id, $quiz, $material, $difficulty)
 {
-    mysqli_begin_transaction($conn);
-    try {
+    return in_transaction($conn, function () use ($conn, $enrollment_id, $quiz, $material, $difficulty) {
         run_query($conn, "INSERT INTO quizzes (enrollment_id, title, material, difficulty) VALUES (?, ?, ?, ?)", "isss", [$enrollment_id, $quiz["title"], $material, $difficulty]);
         $quiz_id = mysqli_insert_id($conn);
         foreach ($quiz["questions"] as $index => $question) {
@@ -73,26 +58,21 @@ function save_quiz($conn, $enrollment_id, $quiz, $material, $difficulty)
                 );
             }
         }
-        mysqli_commit($conn);
         return $quiz_id;
-    } catch (Throwable $error) {
-        mysqli_rollback($conn);
-        throw $error;
-    }
+    });
 }
 
 // Counts this request towards the student's daily limit. Returns false if the limit is already reached.
 function use_ai_request($conn, $user_id, $daily_limit)
 {
-    mysqli_begin_transaction($conn);
-    // Locking the student's row makes two requests sent at once wait for each other.
-    fetch_one($conn, "SELECT id FROM users WHERE id = ? FOR UPDATE", "i", [$user_id]);
-    $used = fetch_one($conn, "SELECT COUNT(*) AS total FROM ai_requests WHERE user_id = ? AND created_at > NOW() - INTERVAL 1 DAY", "i", [$user_id])["total"];
-    if ($used >= $daily_limit) {
-        mysqli_rollback($conn);
-        return false;
-    }
-    run_query($conn, "INSERT INTO ai_requests (user_id) VALUES (?)", "i", [$user_id]);
-    mysqli_commit($conn);
-    return true;
+    return in_transaction($conn, function () use ($conn, $user_id, $daily_limit) {
+        // Locking the student's row makes two requests sent at once wait for each other.
+        fetch_one($conn, "SELECT id FROM users WHERE id = ? FOR UPDATE", "i", [$user_id]);
+        $used = fetch_one($conn, "SELECT COUNT(*) AS total FROM ai_requests WHERE user_id = ? AND created_at > NOW() - INTERVAL 1 DAY", "i", [$user_id])["total"];
+        if ($used >= $daily_limit) {
+            return false;
+        }
+        run_query($conn, "INSERT INTO ai_requests (user_id) VALUES (?)", "i", [$user_id]);
+        return true;
+    });
 }
