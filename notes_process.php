@@ -1,88 +1,39 @@
 <?php
-session_start();
-include 'database.php';
+require_once "includes/app.php";
+$user_id = require_login();
+require_valid_post();
 
-// if ($_SERVER["REQUEST_METHOD"] == "POST") {
-//     $user_id = $_SESSION['user']['id'];
-//     $title = mysqli_real_escape_string($conn, $_POST['title']);
-//     $content = mysqli_real_escape_string($conn, $_POST['content']);
-//     $note_type = $_POST['note_type'];
-//     $course_id = intval($_POST['course_id']);
-
-//     $sql = "INSERT INTO notes (user_id, course_id, title, content, note_type)
-//             VALUES ('$user_id', '$course_id', '$title', '$content', '$note_type')";
-
-//     if (mysqli_query($conn, $sql)) {
-//         header("Location: notes.php?course_id=$course_id");
-//         exit();
-//     } else {
-//         echo "Error: " . mysqli_error($conn);
-//     }
-// }
-
-
-
-//add new note
-
-if (isset($_POST['add_note'])) {
-    $user_id = $_SESSION['user']['id'];
-    
-    // Validate that these fields are set before using them
-    $title = isset($_POST['title']) ? mysqli_real_escape_string($conn, $_POST['title']) : '';
-    $content = isset($_POST['content']) ? mysqli_real_escape_string($conn, $_POST['content']) : '';
-    $note_type = isset($_POST['note_type']) ? $_POST['note_type'] : '';
-    $course_id = isset($_POST['course_id']) ? intval($_POST['course_id']) : 0;
-
-    if (!$title || !$content || !$note_type || !$course_id) {
-        echo "Missing required fields.";
-        exit();
-    }
-
-    $sql = "INSERT INTO notes (user_id, course_id, title, content, note_type)
-            VALUES ('$user_id', '$course_id', '$title', '$content', '$note_type')";
-
-    if (mysqli_query($conn, $sql)) {
-        header("Location: notes.php?course_id=$course_id");
-        exit();
-    } else {
-        echo "Error: " . mysqli_error($conn);
-    }
+if (isset($_POST["delete_note"])) {
+    run_query($conn, "DELETE FROM notes WHERE id = ? AND user_id = ?", "ii", [(int) ($_POST["id"] ?? 0), $user_id]);
+    set_message("Note deleted.");
+    redirect("notes.php");
 }
-// Handle note update
-if (isset($_POST['update'])) {
-    include('database.php');
-    
-    $note_id = mysqli_real_escape_string($conn, $_POST['note_id']);
-    $title = isset($_POST['title']) ? mysqli_real_escape_string($conn, $_POST['title']) : '';
-    $content = isset($_POST['content']) ? mysqli_real_escape_string($conn, $_POST['content']) : '';
-    $note_type = isset($_POST['note_type']) ? mysqli_real_escape_string($conn, $_POST['note_type']) : '';
-    $course_id = isset($_POST['course_id']) ? mysqli_real_escape_string($conn, $_POST['course_id']) : '';
 
-    $sqlUpdate = "UPDATE notes 
-                  SET title='$title', content='$content', note_type='$note_type', course_id='$course_id' 
-                  WHERE id=$note_id";
+$title = text_input($_POST, "title", 200);
+$content = text_input($_POST, "content", 15000);
+$note_type = text_input($_POST, "note_type", 20);
+$course_id = (int) ($_POST["course_id"] ?? 0);
 
-    if (mysqli_query($conn, $sqlUpdate)) {
-        header("Location: notes.php");
-        exit();
-    } else {
-        echo "Error updating note: " . mysqli_error($conn);
-    }
+if ($title === "" || $content === "" || !in_array($note_type, ["lecture", "assignment", "topic", "exam"], true) || !user_owns_course($conn, $user_id, $course_id)) {
+    set_message("The note was not saved. Fill in every field, choose one of your courses, and keep the note under 15,000 characters.", "danger");
+    redirect("notes.php");
 }
-// Handle note deletion via POST request
-if (isset($_POST['delete_note'])) {
-    include('database.php');
 
-    $note_id = intval($_POST['delete_note_id']);
-    $user_id = $_SESSION['user']['id'];
-
-    $sqlDelete = "DELETE FROM notes WHERE id = $note_id AND user_id = $user_id";
-
-    if (mysqli_query($conn, $sqlDelete)) {
-        header("Location: notes.php");
-        exit();
-    } else {
-        echo "Error deleting note: " . mysqli_error($conn);
-    }
+if (isset($_POST["add_note"])) {
+    run_query(
+        $conn,
+        "INSERT INTO notes (user_id, course_id, title, content, note_type) VALUES (?, ?, ?, ?, ?)",
+        "iisss",
+        [$user_id, $course_id, $title, $content, $note_type]
+    );
+    set_message("Note added.");
+} elseif (isset($_POST["update"])) {
+    run_query(
+        $conn,
+        "UPDATE notes SET title = ?, content = ?, note_type = ?, course_id = ? WHERE id = ? AND user_id = ?",
+        "sssiii",
+        [$title, $content, $note_type, $course_id, (int) ($_POST["id"] ?? 0), $user_id]
+    );
+    set_message("Note updated.");
 }
-?>
+redirect("notes.php?course_id=" . $course_id);

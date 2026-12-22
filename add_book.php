@@ -1,46 +1,24 @@
 <?php
-header("Content-Type: application/json");
+define("JSON_RESPONSE", true);
+require_once "includes/app.php";
+$user_id = require_login();
+require_valid_post();
 
-$servername = "localhost";
-$username = "root";
-$password = "";
-$database = "studentapp";
+$data = json_input();
+$title = text_input($data, "title", 200);
+$author = text_input($data, "author", 150);
+$edition = text_input($data, "edition", 50);
+$book_condition = text_input($data, "book_condition", 50);
+$price = number_input($data, "price", 0, 100000);
 
-// Connect to MySQL
-$conn = new mysqli($servername, $username, $password, $database);
-
-// Check connection
-if ($conn->connect_error) {
-    die(json_encode(["error" => "Connection failed: " . $conn->connect_error]));
+if ($title === "" || $author === "" || $edition === "" || $book_condition === "" || $price === null) {
+    send_json(["error" => "Fill in every field, with a price from 0 to 100,000 taka."], 422);
 }
 
-// Get JSON input
-$data = json_decode(file_get_contents("php://input"), true);
-
-// Check if data is valid
-if (!isset($data["title"], $data["author"], $data["edition"], $data["condition"], $data["price"])) {
-    echo json_encode(["error" => "Missing required fields"]);
-    exit;
-}
-
-// Extract data
-$title = $data["title"];
-$author = $data["author"];
-$edition = $data["edition"];
-$book_condition = $data["condition"];
-$price = $data["price"];
-
-// Insert into database
-$sql = "INSERT INTO books (title, author, edition, book_condition, price) VALUES (?, ?, ?, ?, ?)";
-$stmt = $conn->prepare($sql);
-$stmt->bind_param("ssssd", $title, $author, $edition, $book_condition, $price);
-
-if ($stmt->execute()) {
-    echo json_encode(["message" => "Book added successfully"]);
-} else {
-    echo json_encode(["error" => "Error adding book: " . $stmt->error]);
-}
-
-$stmt->close();
-$conn->close();
-?>
+run_query(
+    $conn,
+    "INSERT INTO books (seller_id, title, author, edition, book_condition, price) VALUES (?, ?, ?, ?, ?, ?)",
+    "issssd",
+    [$user_id, $title, $author, $edition, $book_condition, $price]
+);
+send_json(["message" => "Your book is listed."]);

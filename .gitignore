@@ -1,0 +1,2 @@
+# Holds your own database password, so it must never be uploaded
+config.php

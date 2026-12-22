@@ -1,37 +1,30 @@
 <?php
-$servername = "localhost";
-$username = "root";
-$password = "";
-$database = "faculty_reviews";
+define("JSON_RESPONSE", true);
+require_once "includes/app.php";
+$user_id = require_login();
+require_valid_post();
 
-// Connect to MySQL
-$conn = new mysqli($servername, $username, $password, $database);
+$data = json_input();
+$faculty_id = (int) ($data["faculty_id"] ?? 0);
+$course = strtoupper(text_input($data, "course", 50));
+$rating = filter_var($data["rating"] ?? "", FILTER_VALIDATE_INT, ["options" => ["min_range" => 1, "max_range" => 5]]);
+$review = text_input($data, "review", 2000);
 
-// Check connection
-if ($conn->connect_error) {
-    die("Connection failed: " . $conn->connect_error);
+if ($course === "" || !$rating || $review === "" || !fetch_one($conn, "SELECT id FROM faculty WHERE id = ?", "i", [$faculty_id])) {
+    send_json(["error" => "Choose a faculty member and a rating, and fill in the course and review."], 422);
 }
 
-// Get JSON input from the frontend
-$data = json_decode(file_get_contents("php://input"), true);
-
-// Extract data
-$faculty_name = $data["faculty"];
-$course = $data["course"];
-$rating = $data["rating"];
-$review = $data["review"];
-
-// Insert into database
-$sql = "INSERT INTO reviews (faculty_name, course, rating, review) VALUES (?, ?, ?, ?)";
-$stmt = $conn->prepare($sql);
-$stmt->bind_param("ssis", $faculty_name, $course, $rating, $review);
-
-if ($stmt->execute()) {
-    echo json_encode(["message" => "Review submitted successfully"]);
-} else {
-    echo json_encode(["error" => "Error submitting review"]);
+try {
+    run_query(
+        $conn,
+        "INSERT INTO reviews (user_id, faculty_id, course, rating, review) VALUES (?, ?, ?, ?, ?)",
+        "iisis",
+        [$user_id, $faculty_id, $course, $rating, $review]
+    );
+} catch (mysqli_sql_exception $error) {
+    if ($error->getCode() !== DUPLICATE_ENTRY) {
+        throw $error;
+    }
+    send_json(["error" => "You have already reviewed this faculty member for this course."], 409);
 }
-
-$stmt->close();
-$conn->close();
-?>
+send_json(["message" => "Review submitted."]);
