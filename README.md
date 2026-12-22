@@ -13,6 +13,18 @@ This project was built during the DBMS course at North South University.
 - **Books:** list a book, order one, and confirm or cancel the sale.
 - **Faculty reviews:** average ratings and anonymous reviews.
 
+## Try it online
+
+You can run the app as a private website, with nothing to install.
+
+1. Open [this link](https://codespaces.new/muhtasim-ra/NSU-Student-App/tree/feature/try-online?quickstart=1), sign in to GitHub and choose **Create codespace**. The first start takes a few minutes.
+2. When the app is ready, it opens in a new tab. If it does not, choose the **Ports** tab at the bottom, then the globe icon beside **NSU Student App**.
+3. Log in as `student1@example.com` with the password `password123`.
+
+Only you can open the website, and only while the codespace is running. It uses the free GitHub Codespaces hours that come with your account. When you finish, stop it at <https://github.com/codespaces>. Your data stays until you delete the codespace.
+
+To turn on AI quizzes there, edit `config.php` in the codespace as described below.
+
 ## Run it with XAMPP
 
 You need PHP 8.1 or newer, which comes with current versions of XAMPP.
@@ -53,6 +65,7 @@ The chosen notes, photos and book pages are sent to that service. The app keeps 
 
 | Path | What it holds |
 |---|---|
+| `.devcontainer/` | The setup for trying it online |
 | `database/` | The tables, the example data and the index comparison |
 | `docs/` | How the database is designed |
 | `includes/` | Login checks, form protection, shared functions and the page layout |
