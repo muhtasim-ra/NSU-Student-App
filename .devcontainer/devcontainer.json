@@ -4,7 +4,7 @@
     "service": "app",
     "workspaceFolder": "/workspaces/NSU-Student-App",
     "postCreateCommand": "bash .devcontainer/setup.sh",
-    "postStartCommand": "sudo apache2ctl start",
+    "postStartCommand": "bash .devcontainer/start.sh",
     "forwardPorts": [8080],
     "portsAttributes": {
         "8080": { "label": "NSU Student App", "onAutoForward": "openBrowser" }

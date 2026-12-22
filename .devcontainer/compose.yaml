@@ -3,6 +3,8 @@ services:
   app:
     build: .
     command: sleep infinity
+    # Shares the database container's network. Codespaces needs this to reach the website's port.
+    network_mode: service:db
     volumes:
       - ..:/workspaces/NSU-Student-App
     depends_on:
@@ -15,7 +17,7 @@ services:
     environment:
       MARIADB_DATABASE: studentapp
       MARIADB_USER: studentapp
-      MARIADB_PASSWORD: studentapp   # only the app container can reach this database
+      MARIADB_PASSWORD: studentapp   # this database is not reachable from outside the codespace
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
     volumes:
       - database:/var/lib/mysql
