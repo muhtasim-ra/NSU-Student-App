@@ -2,7 +2,7 @@
 
 A student portal for courses, notes, grades, CGPA, second-hand books and faculty reviews. It uses PHP and MySQL.
 
-It began as a first-year group project by three students for the DBMS course at North South University.
+This project was built during the DBMS course at North South University.
 
 ## Run it with XAMPP
 
