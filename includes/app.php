@@ -114,12 +114,67 @@ function set_message($text, $type = "success")
     $_SESSION["message"] = ["text" => $text, "type" => $type];
 }
 
-function get_user_courses($conn, $user_id)
+// Adds a row, or finds the existing one with the same unique value. Returns its id either way.
+function find_or_add($conn, $insert_sql, $types, $values)
 {
-    return fetch_all($conn, "SELECT * FROM courses WHERE user_id = ? ORDER BY course_code", "i", [$user_id]);
+    run_query($conn, $insert_sql . " ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)", $types, $values);
+    return mysqli_insert_id($conn);
 }
 
-function user_owns_course($conn, $user_id, $course_id)
+function in_transaction($conn, $work)
 {
-    return fetch_one($conn, "SELECT id FROM courses WHERE id = ? AND user_id = ?", "ii", [$course_id, $user_id]) !== null;
+    mysqli_begin_transaction($conn);
+    try {
+        $result = $work();
+        mysqli_commit($conn);
+        return $result;
+    } catch (Throwable $error) {
+        mysqli_rollback($conn);
+        throw $error;
+    }
+}
+
+// NSU trimesters: Spring is January to April, Summer is May to August, Fall is September to December.
+function current_semester()
+{
+    $month = (int) date("n");
+    $term = $month <= 4 ? "Spring" : ($month <= 8 ? "Summer" : "Fall");
+    return ["term" => $term, "year" => (int) date("Y")];
+}
+
+// Every course the student takes or took, newest semester first.
+// Pass an enrollment id to get only that one (still only if it belongs to the student).
+function get_enrollments($conn, $user_id, $enrollment_id = null)
+{
+    $sql = "SELECT enrollments.id, enrollments.course_id, enrollments.final_letter,
+                   courses.course_code, courses.course_name, courses.credit_hours,
+                   semesters.term, semesters.year,
+                   faculty.name AS faculty_name, faculty.email AS faculty_email,
+                   enrollment_grades.score, enrollment_grades.weight_marked, enrollment_grades.letter,
+                   enrollment_grades.points, enrollment_grades.is_final
+            FROM enrollments
+            JOIN courses ON courses.id = enrollments.course_id
+            JOIN semesters ON semesters.id = enrollments.semester_id
+            JOIN faculty ON faculty.id = enrollments.faculty_id
+            JOIN enrollment_grades ON enrollment_grades.enrollment_id = enrollments.id
+            WHERE enrollments.user_id = ?";
+    $types = "i";
+    $values = [$user_id];
+    if ($enrollment_id !== null) {
+        $sql .= " AND enrollments.id = ?";
+        $types .= "i";
+        $values[] = $enrollment_id;
+    }
+    return fetch_all($conn, $sql . " ORDER BY semesters.year DESC, semesters.term DESC, courses.course_code", $types, $values);
+}
+
+function get_enrollment($conn, $user_id, $enrollment_id)
+{
+    return get_enrollments($conn, $user_id, $enrollment_id)[0] ?? null;
+}
+
+// Gives each course its own colour on every page.
+function course_color($course_id)
+{
+    return "course-color-" . ($course_id % 6);
 }

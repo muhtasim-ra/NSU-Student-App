@@ -1,0 +1,13 @@
+{
+    "name": "NSU Student App",
+    "dockerComposeFile": "compose.yaml",
+    "service": "app",
+    "workspaceFolder": "/workspaces/NSU-Student-App",
+    "postCreateCommand": "bash .devcontainer/setup.sh",
+    "postStartCommand": "bash .devcontainer/start.sh",
+    "forwardPorts": [8080],
+    "portsAttributes": {
+        "8080": { "label": "NSU Student App", "onAutoForward": "openBrowser" }
+    },
+    "otherPortsAttributes": { "onAutoForward": "ignore" }
+}

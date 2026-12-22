@@ -1,0 +1,34 @@
+# The website and its database, for GitHub Codespaces. This is for trying the app, not for a public site.
+services:
+  app:
+    build: .
+    command: sleep infinity
+    # Shares the database container's network. Codespaces needs this to reach the website's port.
+    network_mode: service:db
+    volumes:
+      - ..:/workspaces/NSU-Student-App
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: studentapp
+      MARIADB_USER: studentapp
+      MARIADB_PASSWORD: studentapp   # this database is not reachable from outside the codespace
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - database:/var/lib/mysql
+      # Imported in this order the first time the database starts.
+      - ../database/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ../database/quiz_schema.sql:/docker-entrypoint-initdb.d/2-quiz_schema.sql:ro
+      - ../database/sample_data.sql:/docker-entrypoint-initdb.d/3-sample_data.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 24
+
+volumes:
+  database:

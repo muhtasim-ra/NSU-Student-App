@@ -6,7 +6,7 @@ if (isset($_SESSION["user"]["id"])) {
 }
 
 $universities = ["North South University", "BRACU", "Dhaka University"];
-$departments = ["CSE", "EEE", "BBA", "ARCH", "CEE", "Pharma"];
+$departments = array_column(fetch_all($conn, "SELECT id, name FROM departments ORDER BY name"), "name", "id");
 $academic_years = [
     "Freshman" => "Freshman (1st year)",
     "Sophomore" => "Sophomore (2nd year)",
@@ -20,7 +20,7 @@ $full_name = text_input($_POST, "full_name", 100);
 $email = text_input($_POST, "email", 150);
 $student_id = text_input($_POST, "student_id", 20);
 $university = text_input($_POST, "university", 100);
-$department = text_input($_POST, "department", 50);
+$department_id = (int) ($_POST["department_id"] ?? 0);
 $academic_year = text_input($_POST, "academic_year", 20);
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -42,7 +42,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } elseif ($password !== $repeat_password) {
         $errors[] = "The two passwords do not match.";
     }
-    if (!in_array($university, $universities, true) || !in_array($department, $departments, true) || !isset($academic_years[$academic_year])) {
+    if (!in_array($university, $universities, true) || !isset($departments[$department_id]) || !isset($academic_years[$academic_year])) {
         $errors[] = "Choose your university, department and academic year.";
     }
 
@@ -50,9 +50,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         try {
             run_query(
                 $conn,
-                "INSERT INTO users (full_name, email, password, student_id, university, department, academic_year) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                "sssssss",
-                [$full_name, $email, password_hash($password, PASSWORD_DEFAULT), $student_id, $university, $department, $academic_year]
+                "INSERT INTO users (full_name, email, password, student_id, university, department_id, academic_year) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "sssssis",
+                [$full_name, $email, password_hash($password, PASSWORD_DEFAULT), $student_id, $university, $department_id, $academic_year]
             );
             set_message("Your account is ready. You can log in now.");
             redirect("login.php");
@@ -77,7 +77,7 @@ include "includes/header.php";
 ?>
 <div class="card">
     <div class="card-body p-4">
-        <h1 class="mb-4">Create an account</h1>
+        <h1>Create an account</h1>
         <?php foreach ($errors as $error): ?>
         <div class="alert alert-danger"><?= e($error) ?></div>
         <?php endforeach; ?>
@@ -112,10 +112,10 @@ include "includes/header.php";
                 </select>
             </div>
             <div class="mb-3">
-                <label for="department" class="form-label">Department</label>
-                <select id="department" name="department" class="form-select" required>
+                <label for="department_id" class="form-label">Department</label>
+                <select id="department_id" name="department_id" class="form-select" required>
                     <option value="">Choose one</option>
-                    <?php select_options(array_combine($departments, $departments), $department); ?>
+                    <?php select_options($departments, $department_id); ?>
                 </select>
             </div>
             <div class="mb-4">

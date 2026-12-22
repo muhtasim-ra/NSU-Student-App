@@ -1,9 +1,9 @@
 <?php
 require_once "includes/app.php";
 $user_id = require_login();
-$user = fetch_one($conn, "SELECT full_name, email, student_id, university, department, academic_year FROM users WHERE id = ?", "i", [$user_id]);
-$courses = get_user_courses($conn, $user_id);
-$books = fetch_all($conn, "SELECT title, price FROM books WHERE seller_id = ? ORDER BY created_at DESC, id DESC", "i", [$user_id]);
+$user = fetch_one($conn, "SELECT users.*, departments.name AS department FROM users JOIN departments ON departments.id = users.department_id WHERE users.id = ?", "i", [$user_id]);
+$courses = get_enrollments($conn, $user_id);
+$books = fetch_all($conn, "SELECT title, price FROM books WHERE seller_id = ? AND status <> 'sold' ORDER BY created_at DESC, id DESC", "i", [$user_id]);
 
 $details = [
     "Student ID" => $user["student_id"],
@@ -41,7 +41,7 @@ include "includes/header.php";
                 <p class="mb-0 text-secondary">No courses yet.</p>
                 <?php endif; ?>
                 <?php foreach ($courses as $course): ?>
-                <p class="mb-1"><span class="badge tag"><?= e($course["course_code"]) ?></span> <?= e($course["course_name"]) ?></p>
+                <p class="mb-2"><span class="badge tag <?= course_color($course["course_id"]) ?>"><?= e($course["course_code"]) ?></span> <?= e($course["course_name"]) ?> <span class="text-secondary">(<?= e($course["term"] . " " . $course["year"]) ?>)</span></p>
                 <?php endforeach; ?>
             </div>
         </div>
