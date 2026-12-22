@@ -1,14 +1,10 @@
-const searchInput = document.getElementById("searchInput");
-
-if (searchInput) {
-    searchInput.addEventListener("input", () => {
-        const search = searchInput.value.trim().toLowerCase();
-        let matches = 0;
-        document.querySelectorAll(".course-item").forEach((item) => {
-            const found = item.querySelector(".card-body").textContent.toLowerCase().includes(search);
-            item.hidden = !found;
-            if (found) matches++;
-        });
-        document.getElementById("noMatches").hidden = matches > 0;
+// When a known course code is typed, fill in its shared name and credits.
+document.querySelectorAll('[name="course_code"]').forEach((input) => {
+    input.addEventListener("input", () => {
+        const code = input.value.replace(/\s/g, "").toUpperCase();
+        const known = [...document.querySelectorAll("#courseCodes option")].find((option) => option.value === code);
+        if (!known) return;
+        input.form.elements.course_name.value = known.dataset.name;
+        input.form.elements.credit_hours.value = known.dataset.credits;
     });
-}
+});

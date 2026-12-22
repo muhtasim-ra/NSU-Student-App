@@ -1,9 +1,7 @@
 // Helpers shared by every page.
 
 function showMessage(text, type = "success") {
-    const box = document.createElement("div");
-    box.className = "alert alert-" + type;
-    box.textContent = text;
+    const box = createElement("div", "alert alert-" + type, text);
     const area = document.getElementById("messageArea");
     area.replaceChildren(box);
     area.scrollIntoView({ block: "center" });
@@ -29,6 +27,12 @@ async function getJson(url) {
     return readJson(await fetch(url));
 }
 
+// Gets the current form token. This also keeps a long editing session logged in.
+async function refreshToken() {
+    const { csrf_token } = await getJson("get_token.php");
+    document.querySelector('meta[name="csrf-token"]').content = csrf_token;
+}
+
 // Sends either a FormData object or a plain object as JSON.
 async function postData(url, data) {
     const headers = { "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]').content };
@@ -49,4 +53,21 @@ document.addEventListener("show.bs.modal", (event) => {
         const field = event.target.querySelector(`[name="${name.slice(10)}"]`);
         if (field) field.value = value;
     }
+});
+
+// Search boxes: <input data-search=".item"> hides every .item that does not contain the typed text.
+document.querySelectorAll("[data-search]").forEach((input) => {
+    input.addEventListener("input", () => {
+        const search = input.value.trim().toLowerCase();
+        let matches = 0;
+        document.querySelectorAll(input.dataset.search).forEach((item) => {
+            const found = (item.dataset.searchText || item.textContent).toLowerCase().includes(search);
+            item.hidden = !found;
+            if (found) matches++;
+        });
+        document.getElementById("noMatches").hidden = matches > 0;
+        document.querySelectorAll("[data-search-group]").forEach((group) => {
+            group.hidden = !group.querySelector(input.dataset.search + ":not([hidden])");
+        });
+    });
 });
