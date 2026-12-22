@@ -28,7 +28,7 @@ include "includes/header.php";
 ?>
 <div class="card">
     <div class="card-body p-4">
-        <h1 class="mb-4">Log in to NSU Student App</h1>
+        <h1>Log in to NSU Student App</h1>
         <?php if ($error): ?>
         <div class="alert alert-danger"><?= e($error) ?></div>
         <?php endif; ?>

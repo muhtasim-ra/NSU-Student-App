@@ -8,7 +8,7 @@ function addCourse() {
         <div class="col-sm-4"><input type="text" class="form-control" placeholder="Course code" aria-label="Course code"></div>
         <div class="col-6 col-sm-3"><input type="number" class="form-control grade" placeholder="Points" aria-label="Grade points" min="0" max="4" step="0.1"></div>
         <div class="col-6 col-sm-3"><input type="number" class="form-control credits" placeholder="Credits" aria-label="Credits" min="0" step="0.5"></div>
-        <div class="col-sm-2"><button type="button" class="btn btn-outline-danger w-100">Remove</button></div>`;
+        <div class="col-sm-2"><button type="button" class="btn btn-icon btn-quiet-danger" aria-label="Remove course"><i class="bi bi-trash"></i></button></div>`;
     row.querySelector("button").addEventListener("click", () => {
         row.remove();
         updateCGPA();
@@ -41,3 +41,4 @@ function updateCGPA() {
 document.getElementById("addCourse").addEventListener("click", addCourse);
 document.addEventListener("input", updateCGPA);
 addCourse();
+updateCGPA();
