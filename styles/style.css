@@ -1,0 +1,75 @@
+/* One theme for the whole app. Change the colours here and every page follows. */
+:root {
+    --navy: #052659;
+    --navy-dark: #021024;
+    --blue: #5483b3;
+    --page: #f4f9ff;
+    --line: #d5e3f1;
+    --muted: #51647a;
+}
+
+body {
+    background: var(--page);
+    color: var(--navy-dark);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --bs-secondary-color: var(--muted);
+}
+
+h1 { font-size: 1.75rem; font-weight: 600; margin: 0; }
+h2 { font-size: 1.2rem; font-weight: 600; }
+h1, h2 { color: var(--navy); }
+
+.app-navbar { background: var(--navy); --bs-navbar-color: #d5e3f1; }
+.navbar-brand { font-weight: 600; }
+.app-navbar .nav-link.active { text-decoration: underline; text-underline-offset: 0.4em; text-decoration-thickness: 2px; }
+.user-name { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.card { border-color: var(--line); border-radius: 0.6rem; }
+.card-title, .card-text, .list-group-item { overflow-wrap: anywhere; }
+.empty { color: var(--muted); padding: 2rem 0; }
+
+.btn { --bs-btn-border-radius: 0.4rem; }
+.btn-primary {
+    --bs-btn-bg: var(--navy);
+    --bs-btn-border-color: var(--navy);
+    --bs-btn-hover-bg: #0a3a80;
+    --bs-btn-hover-border-color: #0a3a80;
+    --bs-btn-active-bg: var(--navy-dark);
+    --bs-btn-active-border-color: var(--navy-dark);
+    --bs-btn-disabled-bg: var(--navy);
+    --bs-btn-disabled-border-color: var(--navy);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--navy);
+    --bs-btn-border-color: var(--blue);
+    --bs-btn-hover-bg: var(--navy);
+    --bs-btn-hover-border-color: var(--navy);
+    --bs-btn-active-bg: var(--navy);
+    --bs-btn-active-border-color: var(--navy);
+    --bs-btn-disabled-color: var(--muted);
+    --bs-btn-disabled-border-color: var(--line);
+}
+
+.form-label { font-weight: 500; }
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 0.2rem rgba(84, 131, 179, 0.3);
+}
+.form-check-input:checked { background-color: var(--navy); border-color: var(--navy); }
+
+.list-group { --bs-list-group-active-bg: var(--navy); --bs-list-group-active-border-color: var(--navy); --bs-list-group-border-color: var(--line); }
+.tag { background: #dcebfa; color: var(--navy); }
+.mark-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.5rem; }
+
+.guest-page { max-width: 34rem; }
+.guest-page .card { margin-top: 5vh; }
+.guest-page a, .empty a { color: var(--navy); }

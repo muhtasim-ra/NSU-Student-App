@@ -1,5 +1,7 @@
 <?php
-session_start();
+require_once "includes/app.php";
+require_valid_post();
+
+$_SESSION = [];
 session_destroy();
-header("Location: login.php");
-?>
+redirect("login.php");

@@ -1,40 +1,25 @@
 <?php
-header("Content-Type: application/json");
-session_start();
+define("JSON_RESPONSE", true);
+require_once "includes/app.php";
+$user_id = require_login();
+require_valid_post();
 
-$servername = "localhost";
-$username = "root";
-$password = "";
-$database = "studentapp";
+$book_id = (int) (json_input()["book_id"] ?? 0);
+$book = fetch_one($conn, "SELECT seller_id FROM books WHERE id = ?", "i", [$book_id]);
 
-$conn = new mysqli($servername, $username, $password, $database);
-
-// Check connection
-if ($conn->connect_error) {
-    echo json_encode(["status" => "error", "message" => "Connection failed: " . $conn->connect_error]);
-    exit;
+if (!$book) {
+    send_json(["error" => "This book is no longer listed."], 404);
+}
+if ($book["seller_id"] === $user_id) {
+    send_json(["error" => "You cannot order your own book."], 422);
 }
 
-$data = json_decode(file_get_contents("php://input"), true);
-
-if (!isset($_SESSION['user']['id']) || !isset($data["book_id"])) {
-    echo json_encode(["status" => "error", "message" => "Missing user session or book ID"]);
-    exit;
+try {
+    run_query($conn, "INSERT INTO orders (user_id, book_id) VALUES (?, ?)", "ii", [$user_id, $book_id]);
+} catch (mysqli_sql_exception $error) {
+    if ($error->getCode() !== DUPLICATE_ENTRY) {
+        throw $error;
+    }
+    send_json(["error" => "You have already ordered this book."], 409);
 }
-
-$user_id = $_SESSION['user']['id'];
-$book_id = $data["book_id"];
-
-$stmt = $conn->prepare("INSERT INTO orders (user_id, book_id) VALUES (?, ?)");
-$stmt->bind_param("ii", $user_id, $book_id);
-
-if ($stmt->execute()) {
-    echo json_encode(["status" => "success", "message" => "Order placed successfully"]);
-} else {
-    echo json_encode(["status" => "error", "message" => "Order failed: " . $stmt->error]);
-}
-
-$stmt->close();
-$conn->close();
-?>
-
+send_json(["message" => "Order placed."]);
